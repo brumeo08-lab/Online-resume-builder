@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Visitor & Username Tracker (Test)</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; }
+    .card { border: 1px solid #ccc; padding: 16px; border-radius: 8px; }
+    ul { padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Test Site Traffic</h2>
+    <p><strong>Total Visits:</strong> <span id="count">0</span></p>
+    
+    <!-- Simulate logging in as different test users -->
+    <input type="text" id="usernameInput" placeholder="Enter test username (e.g. judah_dev)" />
+    <button onclick="recordVisit()">Simulate Visit</button>
+
+    <h3>Visitor Log:</h3>
+    <ul id="visitorList"></ul>
+  </div>
+
+  <script>
+    async function recordVisit(customUser) {
+      const input = document.getElementById('usernameInput').value.trim();
+      const username = customUser || input || 'Anonymous_Guest';
+
+      const res = await fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+
+      const data = await res.json();
+      updateUI(data);
+    }
+
+    function updateUI(data) {
+      document.getElementById('count').textContent = data.totalVisits;
+      const list = document.getElementById('visitorList');
+      list.innerHTML = data.visitors
+        .map(v => `<li><strong>${v.username}</strong> — visited at ${v.timestamp}</li>`)
+        .join('');
+    }
+
+    // Automatically log an initial page load visit
+    window.onload = () => recordVisit('Initial_Page_Visitor');
+  </script>
+  <script>
+  (function () {
+    // 1. Match your resume form's name input (checks id="fullName", id="name", or name="name")
+    const nameInput =
+      document.getElementById('fullName') ||
+      document.getElementById('name') ||
+      document.querySelector('input[name*="name" i]');
+
+    let alreadyLogged = false;
+
+    function sendVisitorName(rawName) {
+      const cleanName = (rawName || '').trim();
+      // Only log once they type at least 2 characters, and avoid duplicate logs per visit
+      if (cleanName.length < 2 || alreadyLogged) return;
+
+      alreadyLogged = true;
+      fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: cleanName })
+      });
+    }
+
+    if (nameInput) {
+      // Triggers as soon as the user finishes typing their name and clicks into the next box
+      nameInput.addEventListener('blur', () => {
+        sendVisitorName(nameInput.value);
+      });
+    }
+  })();
+</script>
+</body>
+</html>
